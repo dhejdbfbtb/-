@@ -1,0 +1,203 @@
+import React, { useMemo, useState } from 'react'
+
+export default function DamageCalculatorApp() {
+  const bosses = {
+    허수아비: 30,
+    글라스기브넨: 6410,
+    화이트서큐버스: 6410,
+    어비스지옥2: 9153,
+    바리어비스: 15903,
+  }
+
+  const [boss, setBoss] = useState('글라스기브넨')
+
+  const [stats, setStats] = useState({
+    A: 30000,
+    B: 1.2,
+    C: 1.5,
+    D: 1.1,
+    E: 1.05,
+    F: 1.4,
+    G: 1.2,
+    H: 1,
+    I: 1,
+    J: 1,
+    K: 1.1,
+    L: 1.15,
+    skillCoef: 2.5,
+    randomFactor: 1,
+    attacksPerSecond: 1.5,
+  })
+
+  const handleChange = (key, value) => {
+    setStats((prev) => ({
+      ...prev,
+      [key]: value === '' ? 0 : Number(value),
+    }))
+  }
+
+  const result = useMemo(() => {
+    const rounddown = (x) => Math.floor(x)
+    const roundup = (x) => Math.ceil(x)
+
+    const bossDefense = bosses[boss]
+    const defenseMultiplier = 1 / (1 + bossDefense / 10328)
+
+    const statAttack = rounddown(stats.A * stats.B)
+
+    const totalDamage = roundup(
+      2 *
+        stats.randomFactor *
+        statAttack *
+        stats.C *
+        stats.D *
+        stats.E *
+        stats.F *
+        stats.G *
+        stats.H *
+        stats.I *
+        defenseMultiplier *
+        stats.J *
+        stats.K *
+        stats.L *
+        stats.skillCoef
+    )
+
+    const dps = totalDamage * stats.attacksPerSecond
+
+    return {
+      bossDefense,
+      defenseMultiplier,
+      statAttack,
+      totalDamage,
+      dps,
+    }
+  }, [stats, boss])
+
+  const fields = [
+    ['A', '공격력 A'],
+    ['B', '공증 B'],
+    ['C', '피증 C'],
+    ['D', '강화류 D'],
+    ['E', '보석 E'],
+    ['F', '치명타 F'],
+    ['G', '무방비 G'],
+    ['H', '스킬계수강화 H'],
+    ['I', '방감 I'],
+    ['J', '카운터 J'],
+    ['K', '추가타 K'],
+    ['L', '최종대미지 L'],
+    ['skillCoef', '스킬계수'],
+    ['randomFactor', '민맥댐 (0.95~1.05)'],
+    ['attacksPerSecond', '초당 공격횟수'],
+  ]
+
+  return (
+    <div className="min-h-screen bg-gray-100 p-4 md:p-8">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-3xl shadow-lg p-6">
+          <div className="mb-6">
+            <h1 className="text-3xl font-bold">데미지 계산기</h1>
+            <p className="text-gray-500 mt-2">
+              네 공식 기반 최종 대미지 / DPS 계산
+            </p>
+          </div>
+
+          <div className="mb-6">
+            <label className="block text-sm font-semibold mb-2">
+              보스 선택
+            </label>
+            <select
+              value={boss}
+              onChange={(e) => setBoss(e.target.value)}
+              className="w-full border rounded-2xl px-4 py-3"
+            >
+              {Object.keys(bosses).map((bossName) => (
+                <option key={bossName} value={bossName}>
+                  {bossName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {fields.map(([key, label]) => (
+              <div key={key}>
+                <label className="block text-sm font-semibold mb-2">
+                  {label}
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={stats[key]}
+                  onChange={(e) => handleChange(key, e.target.value)}
+                  className="w-full border rounded-2xl px-4 py-3"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl shadow-lg p-6">
+            <h2 className="text-2xl font-bold mb-6">계산 결과</h2>
+
+            <div className="space-y-4">
+              <div className="bg-gray-100 rounded-2xl p-5">
+                <div className="text-sm text-gray-500">보스 방어력</div>
+                <div className="text-2xl font-bold mt-1">
+                  {result.bossDefense.toLocaleString()}
+                </div>
+              </div>
+
+              <div className="bg-gray-100 rounded-2xl p-5">
+                <div className="text-sm text-gray-500">방어 배율</div>
+                <div className="text-2xl font-bold mt-1">
+                  {result.defenseMultiplier.toFixed(4)}
+                </div>
+              </div>
+
+              <div className="bg-gray-100 rounded-2xl p-5">
+                <div className="text-sm text-gray-500">스탯창 공격력</div>
+                <div className="text-3xl font-bold mt-1">
+                  {result.statAttack.toLocaleString()}
+                </div>
+              </div>
+
+              <div className="bg-gray-100 rounded-2xl p-5">
+                <div className="text-sm text-gray-500">1회 기대 대미지</div>
+                <div className="text-3xl font-bold mt-1">
+                  {result.totalDamage.toLocaleString()}
+                </div>
+              </div>
+
+              <div className="bg-black text-white rounded-2xl p-5">
+                <div className="text-sm opacity-80">최종 DPS</div>
+                <div className="text-4xl font-bold mt-1">
+                  {result.dps.toLocaleString()}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-3xl shadow-lg p-6">
+            <h2 className="text-xl font-bold mb-3">적용 공식</h2>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              대미지 = roundup(2 × 민맥댐 × rounddown(A×B) × C × D × E × F × G × H × I × 방어배율 × J × K × L × 스킬계수)
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/*
+App.jsx
+---------------------------------
+import DamageCalculatorApp from './DamageCalculatorApp'
+
+export default function App() {
+  return <DamageCalculatorApp />
+}
+*/
